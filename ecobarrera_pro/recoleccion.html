@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Solicitar Recolección - Ecobarrera</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="topbar">
+  <div class="container">
+    <img src="img/logo.png.jpeg" alt="logo" class="logo">
+    <div class="brand">Ecobarrera S.A.</div>
+    <nav class="menu">
+      <a href="index.html">Inicio</a>
+      <a href="registrar.html">Registrar Cliente</a>
+      <a href="recoleccion.html">Recolección</a>
+      <a href="inventario.html">Inventario</a>
+      <a href="whatsapp.html">WhatsApp</a>
+    </nav>
+  </div>
+</div>
+
+<main class="container-main">
+  <section class="card" style="max-width:700px;margin:auto">
+    <h2>🚛 Solicitar Recolección</h2>
+
+    <div style="margin-bottom:12px">
+      <label class="small">🧍 ID del Cliente</label>
+      <input id="orderClient" class="input" placeholder="Ej: C001">
+    </div>
+
+    <div style="margin-bottom:12px">
+      <label class="small">⚖️ Kilos a recoger</label>
+      <input id="orderQty" type="number" class="input" placeholder="Ej: 10">
+    </div>
+
+    <div style="margin-bottom:12px">
+      <label class="small">📦 Estado del pedido</label>
+      <select id="orderEstado" class="input">
+        <option>Recibido</option>
+        <option>En camino</option>
+        <option>Recogido</option>
+        <option>Finalizado</option>
+      </select>
+    </div>
+
+    <div style="margin-bottom:12px">
+      <label class="small">📝 Comentario</label>
+      <textarea id="orderComentario" class="input" placeholder="Opcional" style="min-height:100px"></textarea>
+    </div>
+
+    <p id="orderResult" class="small" style="text-align:center;"></p>
+    <button id="orderBtn" class="btn" style="width:100%">Crear Pedido</button>
+  </section>
+
+  <section class="card">
+    <h3>📋 Clientes registrados</h3>
+    <table class="table" id="clientsTable">
+      <thead>
+        <tr><th>ID</th><th>Nombre</th><th>WhatsApp</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+</main>
+
+<script src="js/data.js"></script>
+<script>
+function renderClients(){
+  const s = loadState();
+  const tb = document.querySelector('#clientsTable tbody');
+  tb.innerHTML = '';
+  s.clients.forEach(c => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${c.id}</td><td>${c.nombre}</td><td>${c.whatsapp || ''}</td>`;
+    tb.appendChild(tr);
+  });
+}
+
+document.getElementById('orderBtn').addEventListener('click', () => {
+  const cid = document.getElementById('orderClient').value.trim();
+  const qty = document.getElementById('orderQty').value;
+  const estado = document.getElementById('orderEstado').value;
+  const comentario = document.getElementById('orderComentario').value;
+
+  const r = createOrder(cid, qty, estado, comentario);
+
+  if (!r.ok) {
+    document.getElementById('orderResult').innerText = '⚠️ ' + r.msg;
+  } else {
+    document.getElementById('orderResult').innerText = 
+      `✅ Pedido creado: #${r.order.id} — ${r.order.qty} kg`;
+    renderClients();
+  }
+});
+
+renderClients();
+</script>
+</body>
+</html>

@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Inventario - Ecobarrera</title>
+<link rel="stylesheet" href="css/styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="topbar">
+  <div class="container">
+    <img src="img/logo.png.jpeg" alt="logo" class="logo">
+    <div class="brand">Ecobarrera S.A.</div>
+    <nav class="menu">
+      <a href="index.html">Inicio</a>
+      <a href="registrar.html">Registrar Cliente</a>
+      <a href="recoleccion.html">Recolección</a>
+      <a href="inventario.html">Inventario</a>
+      <a href="whatsapp.html">WhatsApp</a>
+    </nav>
+  </div>
+</div>
+
+<main class="container-main">
+  <section class="card">
+    <h2>Inventario general</h2>
+    <div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+      <div>
+        <strong id="invKgDisplay">-- kg</strong>
+        <p id="invMsg" class="small"></p>
+      </div>
+
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input type="number" id="kgInput" placeholder="Cantidad (kg)" min="1" class="input" style="width:140px">
+        <button id="collectBtnLocal" class="btn">➕ Recolección</button>
+        <button id="reduceBtnLocal" class="btn" style="background:#fff;color:var(--green);border:2px solid var(--green)">➖ Venta</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>Inventario por productos</h3>
+    <table class="table" id="prodTable">
+      <thead><tr><th>Producto</th><th style="text-align:right">Kg</th><th>Acciones</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h3>Gráfico del inventario por producto</h3>
+    <canvas id="invChart" width="400" height="200"></canvas>
+  </section>
+
+  <section class="card">
+    <h3>Historial de movimientos</h3>
+    <table class="table" id="movTable" style="width:100%;border-collapse:collapse;">
+      <thead>
+        <tr style="background:#f0fdf4;color:#065f46;">
+          <th style="padding:6px;border-bottom:2px solid #a7f3d0;">Fecha</th>
+          <th style="padding:6px;border-bottom:2px solid #a7f3d0;">Tipo</th>
+          <th style="padding:6px;border-bottom:2px solid #a7f3d0;">Detalle</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h3>Pedidos recientes</h3>
+    <table class="table" id="ordersTable"><thead><tr><th># Pedido</th><th>Cliente</th><th>Kilos</th><th>Estado</th></tr></thead><tbody></tbody></table>
+  </section>
+</main>
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', ()=> {
+  let chart = null;
+
+  function safe(id){ return document.getElementById(id); }
+
+  function updateChart(productos){
+    const labels = Object.keys(productos || {});
+    const data = Object.values(productos || {});
+    const canvas = safe('invChart');
+    if(!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    if(!chart){
+      chart = new Chart(ctx, {
+        type: 'bar',
+        data: { labels, datasets: [{ label:'Kilos por producto', data, backgroundColor: ['#22c55e','#10b981','#059669'], borderWidth:1 }] },
+        options: { scales: { y: { beginAtZero:true } } }
+      });
+    } else {
+      chart.data.labels = labels;
+      chart.data.datasets[0].data = data;
+      chart.update();
+    }
+  }
+
+  function renderInventory(){
+    const s = loadState();
+
+    const invKg = safe('invKgDisplay');
+    const invMsg = safe('invMsg');
+    if(invKg) invKg.innerText = (s.inventory ?? 0) + ' kg';
+    if(invMsg) invMsg.innerText = ((s.inventory ?? 0) <= 20 ? '⚠️ Inventario bajo' : 'Inventario en niveles normales');
+
+    // pedidos
+    const tb = document.querySelector('#ordersTable tbody');
+    if(tb){
+      tb.innerHTML = '';
+      (s.orders||[]).slice(-10).reverse().forEach(o=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${o.id}</td><td>${o.clientName||''}</td><td>${o.qty} kg</td><td>${o.estado||''}</td>`;
+        tb.appendChild(tr);
+      });
+    }
+
+    // productos
+    const pb = document.querySelector('#prodTable tbody');
+    if(pb){
+      pb.innerHTML = '';
+      const prods = s.productos || {};
+      Object.entries(prods).forEach(([k,v])=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${k}</td><td style="text-align:right">${v}</td><td>
+          <button class="btn" data-action="add" data-prod="${k}">+10</button>
+          <button class="btn" data-action="sub" data-prod="${k}" style="background:white;color:var(--green);border:2px solid var(--green)">-10</button>
+        </td>`;
+        pb.appendChild(tr);
+      });
+      pb.querySelectorAll('button[data-action]').forEach(b=>{
+        b.onclick = ()=> {
+          const prod = b.getAttribute('data-prod');
+          const act = b.getAttribute('data-action');
+          updateProducto(prod, act==='add'?10:-10);
+          renderInventory();
+        };
+      });
+    }
+
+    // historial
+    const mb = document.querySelector('#movTable tbody');
+    if(mb){
+      mb.innerHTML = '';
+      (s.movimientos||[]).slice(-10).reverse().forEach(m=>{
+        const tr = document.createElement('tr');
+        let color = '';
+        if(m.tipo === 'Producto') color = 'style="color:#16a34a;font-weight:bold"';
+        else if(m.tipo === 'Pedido') color = 'style="color:#0284c7;font-weight:bold"';
+        else color = 'style="color:#6b7280;font-weight:bold"';
+        tr.innerHTML = `<td>${m.fecha}</td><td ${color}>${m.tipo}</td><td>${m.detalle}</td>`;
+        mb.appendChild(tr);
+      });
+    }
+
+    // chart
+    try {
+      updateChart(s.productos || {});
+    } catch(e){ console.error('chart error', e); }
+  }
+
+  // handlers recolección / venta
+  const collectBtn = safe('collectBtnLocal');
+  const reduceBtn = safe('reduceBtnLocal');
+
+  if(collectBtn){
+    collectBtn.addEventListener('click', ()=>{
+      const cantidad = parseFloat((safe('kgInput')||{}).value);
+      if(!cantidad || cantidad <= 0){ alert('Por favor ingrese una cantidad válida de kilos.'); return; }
+      const s = loadState();
+      const keys = Object.keys(s.productos || {});
+      const inc = cantidad / Math.max(1, keys.length);
+      keys.forEach(k => s.productos[k] = (s.productos[k]||0) + inc);
+      s.movimientos = s.movimientos || [];
+      s.movimientos.push({ fecha: new Date().toLocaleString(), tipo:'Inventario', detalle:`Recolección total +${cantidad} kg (${inc.toFixed(1)} kg por producto)` });
+      syncInventarioTotal(s);
+      saveState(s);
+      renderInventory();
+      (safe('kgInput')||{}).value = '';
+    });
+  }
+
+  if(reduceBtn){
+    reduceBtn.addEventListener('click', ()=>{
+      const cantidad = parseFloat((safe('kgInput')||{}).value);
+      if(!cantidad || cantidad <= 0){ alert('Por favor ingrese una cantidad válida de kilos.'); return; }
+      const s = loadState();
+      const keys = Object.keys(s.productos || {});
+      const dec = cantidad / Math.max(1, keys.length);
+      keys.forEach(k => s.productos[k] = Math.max(0, (s.productos[k]||0) - dec));
+      s.movimientos = s.movimientos || [];
+      s.movimientos.push({ fecha: new Date().toLocaleString(), tipo:'Inventario', detalle:`Venta total -${cantidad} kg (${dec.toFixed(1)} kg por producto)` });
+      syncInventarioTotal(s);
+      saveState(s);
+      renderInventory();
+      (safe('kgInput')||{}).value = '';
+    });
+  }
+
+  window.__eco_debug = { getState: loadState, renderInventory };
+
+  renderInventory();
+});
+</script>
+</body>
+</html>

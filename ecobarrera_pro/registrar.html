@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Registrar Cliente - Ecobarrera</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="topbar">
+  <div class="container">
+    <img src="img/logo.png.jpeg" alt="logo" class="logo">
+    <div class="brand">Ecobarrera S.A.</div>
+    <nav class="menu">
+      <a href="index.html">Inicio</a>
+      <a href="registrar.html">Registrar Cliente</a>
+      <a href="recoleccion.html">Recolección</a>
+      <a href="inventario.html">Inventario</a>
+      <a href="whatsapp.html">WhatsApp</a>
+    </nav>
+  </div>
+</div>
+
+<main class="container-main">
+  <section class="card" style="max-width:700px;margin:auto">
+    <h2>Registrar Cliente</h2>
+
+    <div style="margin-bottom:12px">
+      <label class="small">🆔 ID Cliente</label>
+      <input id="clientId" class="input" placeholder="Ej: C001">
+    </div>
+
+    <div style="margin-bottom:12px">
+      <label class="small">🧍 Nombre del cliente</label>
+      <input id="cliName" class="input" placeholder="Nombre completo">
+    </div>
+
+    <div style="margin-bottom:12px">
+      <label class="small">📞 WhatsApp</label>
+      <input id="cliWhats" class="input" placeholder="+57 300...">
+    </div>
+
+    <div style="margin-bottom:12px">
+      <label class="small">📍 Dirección</label>
+      <input id="cliDireccion" class="input" placeholder="Dirección">
+    </div>
+
+    <div style="margin-bottom:12px">
+      <label class="small">📄 RUT</label>
+      <input id="clirut" class="input" placeholder="RUT">
+    </div>
+
+    <div style="margin-bottom:12px">
+      <label class="small">🏦 Referencia bancaria</label>
+      <input id="cliref" class="input" placeholder="Opcional">
+    </div>
+
+    <p id="regResult" class="small" style="text-align:center;"></p>
+    <button id="regBtn" class="btn" style="width:100%">Registrar</button>
+  </section>
+</main>
+
+<script src="js/data.js"></script>
+<script>
+document.getElementById('regBtn').addEventListener('click', ()=>{
+  const id = document.getElementById('clientId').value.trim();
+  const nombre = document.getElementById('cliName').value.trim();
+  const whats = document.getElementById('cliWhats').value.trim();
+  const direccion = document.getElementById('cliDireccion').value.trim();
+
+  if(!id || !nombre || !whats){
+    document.getElementById('regResult').innerText = '⚠️ Complete ID, nombre y WhatsApp';
+    return;
+  }
+
+  const r = addClient({
+    id,
+    nombre,
+    whatsapp: whats,
+    direccion,
+    rut: document.getElementById('clirut').value.trim(),
+    referencia: document.getElementById('cliref').value.trim()
+  });
+
+  if(!r.ok) {
+    document.getElementById('regResult').innerText = '⚠️ ' + r.msg;
+  } else {
+    document.getElementById('regResult').innerText = '✅ Cliente registrado correctamente';
+    setTimeout(() => { window.location.href = 'recoleccion.html'; }, 800);
+  }
+});
+</script>
+</body>
+</html>

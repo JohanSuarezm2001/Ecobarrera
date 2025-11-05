@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>WhatsApp - Ecobarrera</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="topbar">
+  <div class="container">
+    <img src="img/logo.png.jpeg" alt="logo" class="logo">
+    <div class="brand">Ecobarrera S.A.</div>
+    <nav class="menu">
+      <a href="index.html">Inicio</a>
+      <a href="registrar.html">Registrar Cliente</a>
+      <a href="recoleccion.html">Recolección</a>
+      <a href="inventario.html">Inventario</a>
+      <a href="whatsapp.html">WhatsApp</a>
+    </nav>
+  </div>
+</div>
+
+<main class="container-main">
+  <section class="card">
+    <h2>WhatsApp</h2>
+    <div class="wa-panel" id="waPanel"></div>
+  </section>
+
+  <section class="card">
+    <h3>Enviar mensaje</h3>
+    <label class="small">Cliente ID <input id="toId" class="input" placeholder="ID cliente"></label>
+    <label class="small">Mensaje <textarea id="toMsg" class="input" placeholder="Escribe aquí"></textarea></label>
+    <p id="sendResult" class="small"></p>
+    <button id="sendBtn" class="btn">Enviar</button>
+  </section>
+</main>
+
+<script src="js/data.js"></script>
+<script>
+function appendAdmin(msg, fecha){
+  const p = document.createElement('div');
+  p.className = 'msgAdmin';
+  if (fecha && fecha !== 'Fecha no registrada') {
+    p.innerHTML = msg + `<div class="small" style="text-align:right;margin-top:6px;color:rgba(255,255,255,0.85)">${fecha}</div>`;
+  } else {
+    p.innerHTML = msg + `<div class="small" style="text-align:right;margin-top:6px;color:rgba(255,255,255,0.85)">Fecha no registrada</div>`;
+  }
+  document.getElementById('waPanel').appendChild(p);
+  document.getElementById('waPanel').scrollTop = 9999;
+}
+
+function appendClient(msg, fecha){
+  const p = document.createElement('div');
+  p.className = 'msgClient';
+  if (fecha && fecha !== 'Fecha no registrada') {
+    p.innerHTML = msg + `<div class="small" style="text-align:right;margin-top:6px">${fecha}</div>`;
+  } else {
+    p.innerHTML = msg + `<div class="small" style="text-align:right;margin-top:6px;color:#d97706">Fecha no registrada</div>`;
+  }
+  document.getElementById('waPanel').appendChild(p);
+  document.getElementById('waPanel').scrollTop = 9999;
+}
+
+function renderPanel(){
+  const s = loadState();
+  const panel = document.getElementById('waPanel');
+  panel.innerHTML = '';
+
+  if(!s.orders || s.orders.length === 0){
+    appendAdmin('📭 No hay pedidos registrados todavía.', new Date().toLocaleString());
+    return;
+  }
+
+  s.orders.slice(-10).forEach(o => {
+    const cliente = s.clients.find(c => c.id === o.clientId) || {};
+    const nombre = cliente.nombre || 'Desconocido';
+    const direccion = cliente.direccion || 'Sin dirección';
+    const whatsapp = cliente.whatsapp || 'No registrado';
+    const rut = cliente.rut || 'Sin RUT';
+    const ref = cliente.referencia || 'Sin referencia';
+    const fechaPedido = (typeof o.fecha === 'string' && o.fecha.trim().length > 0) ? o.fecha : 'Fecha no registrada';
+
+    const info = `
+      📦 <b>Pedido #${o.id}</b><br>
+      ⚖️ <b>Cantidad:</b> ${o.qty} kg<br>
+      🧍 <b>Cliente:</b> ${nombre}<br>
+      🆔 <b>ID:</b> ${o.clientId}<br>
+      📍 <b>Dirección:</b> ${direccion}<br>
+      📞 <b>WhatsApp:</b> ${whatsapp}<br>
+      🧾 <b>RUT:</b> ${rut}<br>
+      🏦 <b>Referencia:</b> ${ref}<br>
+      🚚 <b>Estado:</b> ${o.estado}
+    `;
+
+    appendAdmin(info, fechaPedido);
+  });
+}
+
+document.getElementById('sendBtn').addEventListener('click', () => {
+  const id = document.getElementById('toId').value.trim();
+  const msg = document.getElementById('toMsg').value.trim();
+  const s = loadState();
+  const c = s.clients.find(x => x.id === id);
+
+  if (!c) {
+    document.getElementById('sendResult').innerText = '⚠️ Cliente no encontrado';
+    return;
+  }
+
+  const fecha = new Date().toLocaleString();
+
+  appendAdmin(`📨 Mensaje para ${c.nombre}: ${msg}`, fecha);
+  appendClient(`💬 ${c.nombre}: Gracias, recibí su mensaje ✅`, fecha);
+
+  document.getElementById('sendResult').innerText = '✅ Mensaje enviado (simulado).';
+  document.getElementById('toMsg').value = '';
+});
+
+renderPanel();
+</script>
+</body>
+</html>
